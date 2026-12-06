@@ -10,3 +10,9 @@ Before each push or GitHub write, review the exact candidate commit content loca
 4. Run the relevant local tests. Publish the audited changes against the verified branch head without force-pushing. Confirm the resulting commit on GitHub and report its link and the checks performed.
 
 Keep this process local up to the GitHub write. A public release of source does not authorize printer dispatch or publication of design files.
+
+## Enable the Git hook
+
+Run `git config --local core.hooksPath .githooks` from this checkout after cloning. The hook uses Python 3 and scans every outgoing commit, including intermediate commits, before Git sends it. It blocks pushes on findings or scan errors and reports locations without printing matched values. Its patterns catch common leaks and require an explicit review for new binary files. Keep reviewing the staged changes because patterns cannot recognize every sensitive value.
+
+GitHub API writes do not run local Git hooks. Before any API write, run the same hook locally against a candidate commit containing the exact files to upload. Feed it a Git pre-push input record for the candidate and its base commit.

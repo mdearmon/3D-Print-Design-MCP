@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Reject sensitive content anywhere in the history being sent."""
+import ipaddress
+import re
+import subprocess
+import sys
+from pathlib import PurePosixPath
+
+RULES = {
+    "credential or private key": r"(?im)-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:gh[pousr]_|github_pat_|sk-(?:proj-)?|AKIA|ASIA|xox[baprs]-)[A-Za-z0-9_-]{16,}|(?:api[_ -]?key|access[_ -]?(?:key|token|code)|password|secret|printer[_ -]?(?:serial|id))[\"']?\s*[:=]\s*[\"'][^\n\"']{4,}[\"']|https?://[^/\s]+@",
+    "machine-specific path": r"(?i)(?:/Users/|/home/|/private/var/|/var/folders/|/Volumes/|[a-z]:[\\/]Users[\\/])[A-Za-z0-9_.-]+",
+    "internal hostname": r"(?i)\b[a-z0-9][a-z0-9.-]*\.(?:local|lan|internal|corp|home\.arpa)\b",
+}
+IPV4 = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")
+IPV6 = re.compile(r"(?<![\w:])(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}(?![\w:])")
+APPROVED_BINARY = {
+    ("smoke-fixtures/H2D-test-coupon.stl", "a4bf479d5a4c3601812f679ec9f3d2bbfc8a4635"),
+}
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+
+def findings(text):
+    for label, pattern in RULES.items():
+        if re.search(pattern, text):
+            yield label
+    for line in text.splitlines():
+        line = line.replace("Bambu Studio 2.9.2.62", "Bambu Studio")
+        for pattern in (IPV4, IPV6):
+            for match in pattern.finditer(line):
+                try:
+                    ipaddress.ip_address(match.group())
+                except ValueError:
+                    continue
+                yield "IP address"
+                return
+
+
+def forbidden_path(path):
+    parts = PurePosixPath(path.lower()).parts
+    name = parts[-1]
+    return (any(part in {".venv", "worker-deps", "artifacts", "__pycache__"} for part in parts)
+            or name == ".env" or name.startswith(".env.")
+            or name in {"config.toml", ".ds_store"}
+            or name.endswith((".log", ".gcode", ".3mf", ".step", ".stp", ".pem", ".key")))
+
+
+def outgoing_commits(updates):
+    commits = set()
+    for line in updates:
+        _, local, _, remote = line.split()
+        if set(local) == {"0"}:
+            continue
+        args = ["rev-list", local]
+        if set(remote) != {"0"}:
+            args.append("^" + remote)
+        commits.update(git(*args).decode().splitlines())
+    return sorted(commits)
+
+
+def scan(updates):
+    violations = set()
+    inspected_paths = set()
+    inspected_blobs = set()
+    for commit in outgoing_commits(updates):
+        for label in findings(git("show", "-s", "--format=%B", commit).decode()):
+            violations.add((commit[:12], "commit message", label))
+        for entry in git("ls-tree", "-rz", commit).split(b"\x00"):
+            if not entry:
+                continue
+            header, raw_path = entry.split(b"\t", 1)
+            mode, kind, oid = header.decode().split()
+            path = raw_path.decode()
+            if path not in inspected_paths:
+                inspected_paths.add(path)
+                for label in findings(path):
+                    violations.add((commit[:12], "file path", label))
+            if forbidden_path(path) or kind != "blob" or mode == "120000":
+                violations.add((commit[:12], "tracked file", "excluded path or unsupported file type"))
+                continue
+            if (path, oid) in APPROVED_BINARY or oid in inspected_blobs:
+                continue
+            inspected_blobs.add(oid)
+            data = git("cat-file", "blob", oid)
+            try:
+                content = data.decode()
+                if "\x00" in content:
+                    raise ValueError("binary")
+            except ValueError:
+                violations.add((commit[:12], "tracked file", "unreviewed binary or non-UTF-8 file"))
+                continue
+            line_number = next((n for n, line in enumerate(content.splitlines(), 1)
+                                if any(findings(line))), None)
+            if line_number is not None:
+                # Report only the blob and location so output never contains the match or path.
+                labels = ", ".join(sorted(set(findings(content))))
+                violations.add((commit[:12], f"blob {oid[:12]} line {line_number}", labels))
+    return violations
+
+
+if __name__ == "__main__":
+    try:
+        violations = scan(sys.stdin)
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        print("Privacy check could not inspect the outgoing history. Push blocked.", file=sys.stderr)
+        sys.exit(1)
+    if violations:
+        print("Push blocked by the privacy check. Review these locations locally:", file=sys.stderr)
+        for commit, location, label in sorted(violations):
+            print(f"  {commit} {location}: {label}", file=sys.stderr)
+        sys.exit(1)
+    print("Pre-push privacy check passed.", file=sys.stderr)
