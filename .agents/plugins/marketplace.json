@@ -1,0 +1,12 @@
+{
+  "name": "3d-design-local",
+  "interface": {"displayName": "3D Design Local"},
+  "plugins": [
+    {
+      "name": "3d-design",
+      "source": {"source": "local", "path": "./plugin"},
+      "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+      "category": "Productivity"
+    }
+  ]
+}

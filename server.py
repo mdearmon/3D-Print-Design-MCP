@@ -19,7 +19,7 @@ from mcp.server.fastmcp import FastMCP, Image
 from h2d_slice import inspect_h2d_slice as inspect_h2d_plate
 
 ROOT = Path(__file__).resolve().parent
-CAD_ROOT = Path.home() / "3D-Design"
+CAD_ROOT = Path(os.environ.get("DESIGN_MCP_ROOT", Path.home() / "3D-Design")).expanduser().absolute()
 JOBS = Path(os.environ.get("DESIGN_MCP_ARTIFACTS", ROOT / "artifacts")).absolute()
 ENGINE = Literal["build123d", "cadquery"]
 FORMAT = Literal["stl", "step", "3mf"]

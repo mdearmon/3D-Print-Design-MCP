@@ -2,7 +2,27 @@
 
 Installed and verified on December 5, 2026. Both new MCP registrations use local STDIO.
 
-## Installation and configuration
+## Install on macOS
+
+The full installer assumes Bambu Studio is already in `/Applications`. Start with an internet connection, Git (available through the macOS Command Line Tools), and [Homebrew](https://brew.sh) if any application or utility needs to be installed.
+
+```bash
+git clone https://github.com/mdearmon/3D-Print-Design-MCP.git
+cd 3D-Print-Design-MCP
+./install-macos.sh
+```
+
+The installer downloads pinned Python dependencies into separate orchestration, build123d, CadQuery and Blender MCP environments. It uses Homebrew for missing utilities, Blender and ChatGPT desktop. It installs the Bambu MCP and official 3MF Consortium MCP with npm locks, adds missing local STDIO registrations, installs the personal desktop plugin, and runs the local CAD and 3MF tests. Existing CAD environments and named Codex registrations are reused.
+
+- **First launch.** Sign in to ChatGPT desktop if needed, reopen the app, and select **3D Design** in a new Codex chat. Ask it to check the 3D Design environment.
+- **Blender.** Use Blender 5.1 or newer. Open Blender, enable **Allow Online Access** in Blender’s System preferences if prompted, and start the Blender Lab MCP server from the add-on preferences. Keep its bind address on the local machine. Codex uses STDIO to the Blender MCP process, which uses a loopback socket to reach Blender. The installer preserves an existing Blender Lab extension. The extension ZIP is also available under `~/3D-Design/mcp/installer-components/blender-mcp.zip` for **Preferences → Add-ons → Install from Disk**.
+- **Bambu Studio.** A fresh Bambu registration exposes only `slice_stl` and does not use printer credentials. Ask for the local H2D smoke test after installation to test the Studio CLI and its installed profiles. No printer is needed.
+- **Core only.** Run `./install-macos.sh --core-only` to install and test Python CAD and mesh tooling without the app integrations. Add `--no-register` to skip desktop/Codex registration and Blender extension installation. Set `DESIGN_MCP_ROOT` to choose a different runtime directory.
+- **Prerequisites and versions.** The tested configuration is Apple Silicon macOS. Python and npm package versions are in the lockfiles. 3MF Consortium MCP and Blender Lab MCP are pinned to upstream commits. Applications are downloaded from their Homebrew sources and have their own platform and version requirements. Keep this checkout available as the local plugin marketplace source. See the upstream [Blender Lab setup](https://projects.blender.org/lab/blender_mcp/wiki/Setup) and [Bambu MCP documentation](https://github.com/DMontgomery40/bambu-printer-mcp) for their respective integrations.
+
+## Original installation and configuration
+
+The paths below document the original workstation setup. The installer above puts newly installed helper MCPs under `~/3D-Design/mcp/installer-components`.
 
 | Component | Location or identifier |
 | --- | --- |

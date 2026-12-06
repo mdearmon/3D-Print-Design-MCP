@@ -44,6 +44,8 @@ async def tests(folder):
         "server.confirm = approve\nserver.MCP.run(transport='stdio')\n"
     )
     env = {"DESIGN_MCP_ARTIFACTS": str(folder)}
+    if "DESIGN_MCP_ROOT" in os.environ:
+        env["DESIGN_MCP_ROOT"] = os.environ["DESIGN_MCP_ROOT"]
     async with connect(sys.executable, [str(ROOT / "server.py")], env) as client:
         names = {tool.name for tool in (await client.list_tools()).tools}
         assert names == {"check_environment", "inspect_mesh", "analyze_dimensions",
