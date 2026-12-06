@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "3d-design",
+  "version": "1.4.1",
+  "description": "Local engineering workflow for CAD, mesh repair, and Bambu Lab H2D preparation.",
+  "author": {
+    "name": "Personal Local"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "3D Design",
+        "shortDescription": "Local CAD and H2D preparation",
+        "longDescription": "Inspect and repair geometry, design parametric models, review renders, and prepare approved exports for Bambu Studio.",
+        "developerName": "Personal Local",
+        "category": "Productivity",
+        "defaultPrompt": [
+          "Help me inspect, design, or prepare a 3D model for my Bambu Lab H2D.",
+          "Run the H2D smoke test locally.",
+          "Turn this into a lightbox."
+        ]
+      }
+    }
+  }
+}

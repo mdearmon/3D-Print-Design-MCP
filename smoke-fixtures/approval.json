@@ -1,0 +1,18 @@
+{
+  "job_id": "bf69da718e944ff2a1c64a3bc1ad7ff5",
+  "formats": [
+    "stl",
+    "step",
+    "3mf"
+  ],
+  "reviewed_sha256": {
+    "geometry.ply": "78831c073500e037efe6547c0c612b6e6e450e5c18a20e7613d4bbe640ce81a6",
+    "preview.png": "11ee95db11c8976f55cc8323cb23631107c4197e52b385ee6f4b0f75ba256f89",
+    "geometry.step": "c48f60df8ccafb348d610b26f705a4c961c76869e7c1643b418a07eb7574c6be"
+  },
+  "export_sha256": {
+    "model.stl": "c11c8c109573563f21d3b4b8003af6042054663ec50e76d3d6539b9f9583e7f8",
+    "model.step": "c48f60df8ccafb348d610b26f705a4c961c76869e7c1643b418a07eb7574c6be",
+    "model.3mf": "c636b1480c9ad79b2dcc2813c67ffa9c86e99a58d0a51554ef6c441668c9c6ea"
+  }
+}
